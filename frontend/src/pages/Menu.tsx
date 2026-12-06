@@ -5,13 +5,16 @@ import CustomCakeModal from '../components/CustomCakeModal';
 import ProductReviewModal from '../components/ProductReviewModal';
 import { Sparkles, Search, Heart, MessageSquare } from 'lucide-react';
 import api from '../api';
+import { useSearchParams } from 'react-router-dom';
 
 const categories = ['All', 'Pastries', 'Breads', 'Cakes', 'Drinks'];
 
 export default function Menu() {
   const [activeCategory, setActiveCategory] = useState('All');
   const [filters, setFilters] = useState<string[]>([]);
-  const [isModalOpen, setIsModalOpen] = useState(false);
+  // /menu?custom=1 (from the landing page) opens the cake builder straight away
+  const [searchParams] = useSearchParams();
+  const [isModalOpen, setIsModalOpen] = useState(searchParams.get('custom') === '1');
   const addItem = useCartStore((state) => state.addItem);
   
   const [menuData, setMenuData] = useState<any[]>([]);

@@ -6,6 +6,8 @@ import StoreHeader from './components/StoreHeader';
 import Footer from './components/Footer';
 import StoreFooter from './components/StoreFooter';
 import CartDrawer from './components/CartDrawer';
+import Preloader from './components/Preloader';
+import { useSmoothScroll } from './hooks/useSmoothScroll';
 import { motion } from 'framer-motion';
 import { Star, Heart, Coffee } from 'lucide-react';
 
@@ -35,8 +37,10 @@ function BackgroundDoodles() {
 }
 
 function LandingLayout() {
+  useSmoothScroll();
   return (
     <>
+      <Preloader />
       <LandingHeader />
       <div className="flex-1">
         <Outlet />

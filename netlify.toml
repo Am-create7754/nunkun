@@ -1,13 +1,24 @@
-# Netlify deploys only the React frontend; the API runs separately (see render.yaml)
+# Netlify hosts the React frontend and runs the Express API as a function (netlify/functions/api.js)
 [build]
-  base = "frontend"
-  command = "npm run build"
-  publish = "dist"
+  command = "npm --prefix backend ci && npm --prefix frontend ci && npm --prefix frontend run build:demo"  # prototype: mock data + guest access, no DB needed
+  publish = "frontend/dist"
+  functions = "netlify/functions"
 
 [build.environment]
   NODE_VERSION = "22"
+  # Frontend and API share one domain, so the frontend calls /api directly
+  VITE_API_URL = "/api"
 
-# React Router uses real URLs (/menu, /checkout...), so send every path to index.html
+[functions]
+  node_bundler = "esbuild"
+
+# API requests go to the function (must come before the SPA fallback)
+[[redirects]]
+  from = "/api/*"
+  to = "/.netlify/functions/api/:splat"
+  status = 200
+
+# React Router uses real URLs (/menu, /checkout...), so send every other path to index.html
 [[redirects]]
   from = "/*"
   to = "/index.html"

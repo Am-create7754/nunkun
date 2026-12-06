@@ -1,4 +1,7 @@
 import { create } from 'zustand';
+import { DEMO_MODE } from '../api';
+
+// The prototype starts signed in as a guest so every page can be explored
 
 interface AuthStore {
   isLoggedIn: boolean;
@@ -9,8 +12,8 @@ interface AuthStore {
 }
 
 export const useAuthStore = create<AuthStore>((set) => ({
-  isLoggedIn: !!localStorage.getItem('token'),
-  userName: localStorage.getItem('userName') || '',
+  isLoggedIn: !!localStorage.getItem('token') || DEMO_MODE,
+  userName: localStorage.getItem('userName') || (DEMO_MODE ? 'Guest' : ''),
   login: (name: string, token: string) => {
     localStorage.setItem('token', token);
     localStorage.setItem('userName', name);

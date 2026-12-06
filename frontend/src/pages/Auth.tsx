@@ -1,7 +1,7 @@
 import { useNavigate, Link } from 'react-router-dom';
 import { useAuthStore } from '../store/useAuthStore';
 import { useState } from 'react';
-import api from '../api';
+import api, { DEMO_MODE } from '../api';
 import { useGoogleLogin } from '@react-oauth/google';
 
 export default function Auth() {
@@ -50,8 +50,16 @@ export default function Auth() {
     }
   });
 
+  const continueAsGuest = () => {
+    login('Guest', 'demo-token');
+    navigate('/menu');
+  };
+
   const handleMockSocialLogin = async (platform: string) => {
-    if (platform === 'Google') {
+    if (DEMO_MODE) {
+      // Prototype: social buttons sign straight in
+      continueAsGuest();
+    } else if (platform === 'Google') {
       googleLogin();
     } else {
       alert(`${platform} login not fully implemented in this demo.`);
@@ -72,6 +80,11 @@ export default function Auth() {
             <p className="font-body text-gray-500 text-sm">
               {isLogin ? 'Enter your email and password to access your account' : 'Sign up to start customizing delicious cakes'}
             </p>
+            {DEMO_MODE && (
+              <p className="mt-4 inline-block rounded-full bg-brand-blue/10 text-brand-blue px-4 py-1.5 text-xs font-bold font-body">
+                Prototype preview: any email &amp; password works
+              </p>
+            )}
           </div>
 
           <form onSubmit={handleSubmit} className="space-y-5">
@@ -160,6 +173,13 @@ export default function Auth() {
               </button>
             </div>
           </div>
+
+          <button
+            onClick={continueAsGuest}
+            className="mt-6 w-full rounded-xl border-2 border-dashed border-brand-blue/40 py-3 font-body text-sm font-bold text-brand-blue hover:bg-brand-blue/5 transition-colors"
+          >
+            Skip sign-in · explore as guest →
+          </button>
 
           <div className="mt-8 text-center text-sm font-body text-gray-500">
             {isLogin ? (

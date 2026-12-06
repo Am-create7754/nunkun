@@ -87,7 +87,8 @@ export default function Checkout() {
 
       const { data } = await api.post('/orders', orderData);
 
-      if (paymentMethod === 'Card' || paymentMethod === 'UPI') {
+      // The prototype returns no Razorpay order, so it goes straight to tracking
+      if ((paymentMethod === 'Card' || paymentMethod === 'UPI') && data.razorpayOrder) {
         const options = {
           key: import.meta.env.VITE_RAZORPAY_KEY_ID || 'rzp_test_MOCK_KEY_ID',
           amount: data.razorpayOrder.amount, 
