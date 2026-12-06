@@ -4,7 +4,6 @@ import { useAuthStore } from './store/useAuthStore';
 import LandingHeader from './components/LandingHeader';
 import StoreHeader from './components/StoreHeader';
 import Footer from './components/Footer';
-import StoreFooter from './components/StoreFooter';
 import CartDrawer from './components/CartDrawer';
 import Preloader from './components/Preloader';
 import { useSmoothScroll } from './hooks/useSmoothScroll';
@@ -55,10 +54,10 @@ function StoreLayout() {
     <div className="min-h-screen flex flex-col">
       <StoreHeader />
       <CartDrawer />
-      <div className="flex-1">
+      <div className="flex-1 pb-20 md:pb-0">
         <Outlet />
       </div>
-      <StoreFooter />
+      <Footer />
     </div>
   );
 }

@@ -7,6 +7,7 @@ export interface Order {
   totalPrice: number;
   orderItems: any[];
   status: 'Pending' | 'Baking' | 'Packaging' | 'Out for Delivery' | 'Delivered';
+  deliveryTimeSlot?: string;
 }
 
 interface UserStore {

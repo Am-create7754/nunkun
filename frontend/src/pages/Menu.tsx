@@ -1,13 +1,27 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { useCartStore } from '../store/useCartStore';
+import { useSearchParams } from 'react-router-dom';
+import { Sparkles, Search, X, Croissant, Wheat, CakeSlice, Coffee, LayoutGrid, Leaf, WheatOff, Egg, ArrowRight } from 'lucide-react';
 import CustomCakeModal from '../components/CustomCakeModal';
 import ProductReviewModal from '../components/ProductReviewModal';
-import { Sparkles, Search, Heart, MessageSquare } from 'lucide-react';
+import ProductCard from '../components/ProductCard';
 import api from '../api';
-import { useSearchParams } from 'react-router-dom';
 
-const categories = ['All', 'Pastries', 'Breads', 'Cakes', 'Drinks'];
+const categories = [
+  { name: 'All', icon: LayoutGrid },
+  { name: 'Pastries', icon: Croissant },
+  { name: 'Breads', icon: Wheat },
+  { name: 'Cakes', icon: CakeSlice },
+  { name: 'Drinks', icon: Coffee },
+];
+
+const dietFilters = [
+  { name: 'Vegan', icon: Leaf },
+  { name: 'Eggless', icon: Egg },
+  { name: 'Gluten-Free', icon: WheatOff },
+];
+
+const MENU_CLIP = 'https://assets.mixkit.co/videos/50025/50025-720.mp4'; // pastry chef at the oven (Mixkit free licence)
 
 export default function Menu() {
   const [activeCategory, setActiveCategory] = useState('All');
@@ -15,11 +29,10 @@ export default function Menu() {
   // /menu?custom=1 (from the landing page) opens the cake builder straight away
   const [searchParams] = useSearchParams();
   const [isModalOpen, setIsModalOpen] = useState(searchParams.get('custom') === '1');
-  const addItem = useCartStore((state) => state.addItem);
-  
+
   const [menuData, setMenuData] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
-  
+
   // Search & Pagination
   const [keyword, setKeyword] = useState('');
   const [page, setPage] = useState(1);
@@ -27,7 +40,7 @@ export default function Menu() {
 
   // Favorites
   const [favorites, setFavorites] = useState<string[]>([]);
-  
+
   // Reviews
   const [selectedProductForReview, setSelectedProductForReview] = useState<any>(null);
 
@@ -43,7 +56,7 @@ export default function Menu() {
   const fetchProducts = async () => {
     setLoading(true);
     try {
-      const { data } = await api.get(`/products?keyword=${keyword}&pageNumber=${page}`);
+      const { data } = await api.get(`/products?keyword=${encodeURIComponent(keyword)}&pageNumber=${page}`);
       setMenuData(data.products);
       setTotalPages(data.pages);
     } catch (error) {
@@ -63,20 +76,30 @@ export default function Menu() {
   };
 
   const toggleFilter = (filter: string) => {
-    setFilters(prev => 
+    setFilters(prev =>
       prev.includes(filter) ? prev.filter(f => f !== filter) : [...prev, filter]
     );
   };
 
-  const filteredMenu = menuData.filter(item => {
-    const matchesCategory = activeCategory === 'All' || item.category === activeCategory;
-    const matchesFilters = filters.every(f => item.tags && item.tags.includes(f.toUpperCase()));
-    return matchesCategory && matchesFilters;
-  });
+  const matchesFilters = (item: any) => filters.every(f => item.tags && item.tags.includes(f.toUpperCase()));
+
+  const filteredMenu = menuData.filter(item =>
+    (activeCategory === 'All' || item.category === activeCategory) && matchesFilters(item)
+  );
+
+  const counts = useMemo(() => {
+    const c: Record<string, number> = { All: 0 };
+    menuData.filter(matchesFilters).forEach(item => {
+      c.All += 1;
+      c[item.category] = (c[item.category] || 0) + 1;
+    });
+    return c;
+  }, [menuData, filters]);
+
+  const today = new Date().toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long' });
 
   return (
-    <div className="min-h-screen bg-brand-cream pt-12 pb-24 px-4 md:px-12 max-w-[1400px] mx-auto relative">
-      
+    <div className="min-h-screen pb-24">
       <AnimatePresence>
         {isModalOpen && <CustomCakeModal onClose={() => setIsModalOpen(false)} />}
         {selectedProductForReview && (
@@ -84,166 +107,212 @@ export default function Menu() {
         )}
       </AnimatePresence>
 
-      {/* Header section */}
-      <div className="mb-16">
-        {loading && <p className="text-gray-500 mb-4">Loading menu...</p>}
-        <p className="text-brand-terracotta text-sm font-bold tracking-widest uppercase mb-4">Order Online</p>
-        <h1 className="font-heading text-5xl md:text-7xl text-gray-900 mb-6">
-          Fresh from the oven, <span className="italic text-brand-blue">to<br/>your door.</span>
-        </h1>
-        <p className="font-body text-gray-600 max-w-lg text-lg mb-6">
-          Pick from our daily bake, customise a cake for the big day, and schedule pickup or delivery in a few taps.
-        </p>
-        <div className="flex gap-4">
-          <button 
-            onClick={() => setIsModalOpen(true)}
-            className="bg-brand-blue text-white px-8 py-3 rounded-full font-medium hover:bg-blue-700 transition-colors flex items-center gap-2 shadow-sm"
-          >
-            <Sparkles size={18} />
-            Build Custom Cake
-          </button>
-          
-          <div className="relative w-full max-w-xs">
-            <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400" size={18} />
-            <input 
-              type="text" 
-              placeholder="Search products..." 
-              value={keyword}
-              onChange={(e) => { setKeyword(e.target.value); setPage(1); }}
-              className="w-full pl-12 pr-4 py-3 rounded-full border border-gray-300 focus:outline-none focus:border-brand-blue"
-            />
-          </div>
-        </div>
-      </div>
+      {/* Banner */}
+      <section className="px-3 md:px-6 pt-3 md:pt-4">
+        <div className="relative overflow-hidden rounded-[28px] md:rounded-[40px] bg-gray-900 min-h-[420px] md:min-h-[460px] flex items-end">
+          <video
+            className="absolute inset-0 h-full w-full object-cover opacity-70"
+            src={MENU_CLIP}
+            poster="/images/croissants.jpg"
+            autoPlay
+            muted
+            loop
+            playsInline
+            aria-hidden="true"
+          />
+          <div className="absolute inset-0 bg-gradient-to-r from-black/80 via-black/40 to-black/10" />
+          <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent" />
 
-      {/* Catalog controls */}
-      <div className="flex flex-col lg:flex-row justify-between items-start lg:items-end mb-12 gap-6">
-        <div>
-          <h2 className="font-heading text-3xl text-gray-900 mb-1">Today's Menu</h2>
-          <p className="font-body text-gray-500 mb-6">Baked this morning. Limited quantities.</p>
-          
-          <div className="flex flex-wrap gap-2">
-            {categories.map(cat => (
-              <button 
-                key={cat}
-                onClick={() => setActiveCategory(cat)}
-                className={`px-5 py-2 rounded-full font-medium text-sm transition-colors ${
-                  activeCategory === cat 
-                    ? 'bg-gray-900 text-white' 
-                    : 'bg-[#EFEAE0] text-gray-700 hover:bg-gray-200'
-                }`}
+          <div className="relative z-10 w-full max-w-[1400px] mx-auto px-6 md:px-12 pb-10 md:pb-14 pt-16">
+            <motion.p
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              className="inline-flex items-center gap-2 rounded-full border border-white/25 bg-white/10 backdrop-blur-md px-4 py-1.5 font-body text-[13px] text-white/90"
+            >
+              <span className="w-2 h-2 rounded-full bg-green-400 animate-pulse" />
+              Baked fresh for {today}
+            </motion.p>
+            <motion.h1
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: 0.1, duration: 0.7 }}
+              className="mt-5 font-heading text-6xl md:text-8xl leading-[0.95] text-white tracking-tight"
+            >
+              The <em className="text-brand-clay">menu.</em>
+            </motion.h1>
+            <motion.p
+              initial={{ opacity: 0, y: 14 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: 0.2 }}
+              className="mt-4 max-w-md font-body text-base md:text-lg text-white/80"
+            >
+              Pick from today's bake, or design a cake for the big day. Delivered or ready for pickup.
+            </motion.p>
+
+            <motion.div
+              initial={{ opacity: 0, y: 14 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: 0.3 }}
+              className="mt-8 flex flex-col sm:flex-row gap-3 max-w-2xl"
+            >
+              <div className="relative flex-1">
+                <Search className="absolute left-5 top-1/2 -translate-y-1/2 text-gray-400" size={18} />
+                <input
+                  type="text"
+                  placeholder="Search croissants, sourdough, brownies…"
+                  value={keyword}
+                  onChange={(e) => { setKeyword(e.target.value); setPage(1); }}
+                  className="w-full rounded-full bg-white pl-12 pr-11 py-4 font-body text-gray-900 shadow-xl outline-none focus:ring-4 focus:ring-brand-blue/30"
+                />
+                {keyword && (
+                  <button onClick={() => setKeyword('')} aria-label="Clear search" className="absolute right-4 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-900">
+                    <X size={18} />
+                  </button>
+                )}
+              </div>
+              <button
+                onClick={() => setIsModalOpen(true)}
+                className="flex items-center justify-center gap-2 rounded-full bg-brand-clay px-7 py-4 font-body font-medium text-white shadow-xl hover:bg-brand-terracotta transition-colors"
               >
-                {cat}
+                <Sparkles size={18} />
+                Build a custom cake
               </button>
-            ))}
+            </motion.div>
           </div>
         </div>
+      </section>
 
-        <div className="flex gap-3">
-          <button 
-            onClick={() => toggleFilter('Eggless')}
-            className={`px-4 py-1.5 rounded-full border text-sm font-medium flex items-center gap-2 transition-colors ${
-              filters.includes('Eggless') ? 'border-gray-900 bg-white' : 'border-gray-300 bg-transparent text-gray-600 hover:border-gray-400'
-            }`}
-          >
-            <span className="w-2.5 h-2.5 rounded-full border border-current flex items-center justify-center"></span> Eggless
-          </button>
-          <button 
-            onClick={() => toggleFilter('Vegan')}
-            className={`px-4 py-1.5 rounded-full border text-sm font-medium flex items-center gap-2 transition-colors ${
-              filters.includes('Vegan') ? 'border-gray-900 bg-white' : 'border-gray-300 bg-transparent text-gray-600 hover:border-gray-400'
-            }`}
-          >
-            🌱 Vegan
-          </button>
-          <button 
-            onClick={() => toggleFilter('Gluten-Free')}
-            className={`px-4 py-1.5 rounded-full border text-sm font-medium flex items-center gap-2 transition-colors ${
-              filters.includes('Gluten-Free') ? 'border-gray-900 bg-white' : 'border-gray-300 bg-transparent text-gray-600 hover:border-gray-400'
-            }`}
-          >
-            🌾 Gluten-Free
-          </button>
+      {/* Sticky filter bar */}
+      <div className="sticky top-16 md:top-20 z-40 mt-6 bg-brand-cream/90 backdrop-blur-md border-b border-gray-900/5">
+        <div className="max-w-[1400px] mx-auto px-4 md:px-12 py-3 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+          <div className="flex gap-2 overflow-x-auto hide-scrollbar -mx-1 px-1">
+            {categories.map(({ name, icon: Icon }) => {
+              const active = activeCategory === name;
+              return (
+                <button
+                  key={name}
+                  onClick={() => setActiveCategory(name)}
+                  className={`relative shrink-0 flex items-center gap-2 rounded-full px-4 py-2.5 font-body text-sm font-medium transition-colors ${active ? 'text-white' : 'text-gray-700 hover:bg-gray-900/5'}`}
+                >
+                  {active && (
+                    <motion.span layoutId="cat-pill" className="absolute inset-0 rounded-full bg-gray-900" transition={{ type: 'spring', stiffness: 400, damping: 32 }} />
+                  )}
+                  <Icon size={16} className="relative" />
+                  <span className="relative">{name}</span>
+                  <span className={`relative rounded-full px-1.5 text-[11px] ${active ? 'bg-white/20' : 'bg-gray-900/5 text-gray-500'}`}>
+                    {counts[name] || 0}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+
+          <div className="flex gap-2 overflow-x-auto hide-scrollbar">
+            {dietFilters.map(({ name, icon: Icon }) => {
+              const on = filters.includes(name);
+              return (
+                <motion.button
+                  key={name}
+                  whileTap={{ scale: 0.94 }}
+                  onClick={() => toggleFilter(name)}
+                  className={`shrink-0 flex items-center gap-1.5 rounded-full border px-3.5 py-2 font-body text-sm transition-colors ${
+                    on ? 'border-brand-blue bg-brand-blue text-white' : 'border-gray-900/15 text-gray-700 hover:border-gray-900/40'
+                  }`}
+                >
+                  <Icon size={14} />
+                  {name}
+                </motion.button>
+              );
+            })}
+          </div>
         </div>
       </div>
 
       {/* Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-        {filteredMenu.map(item => (
-          <motion.div 
-            initial={{ opacity: 0, y: 10 }}
-            animate={{ opacity: 1, y: 0 }}
-            key={item._id} 
-            className="bg-white rounded-3xl overflow-hidden shadow-sm hover:shadow-md transition-shadow border border-gray-100 flex flex-col h-full relative"
-          >
-            <div className="relative aspect-[4/3] bg-gray-100">
-              <img src={item.image} alt={item.name} className="w-full h-full object-cover" />
-              
-              <button 
-                onClick={() => toggleFavorite(item._id)}
-                className="absolute top-4 right-4 p-2 bg-white/80 backdrop-blur-sm rounded-full text-brand-terracotta hover:bg-white transition-colors"
-              >
-                <Heart size={20} fill={favorites.includes(item._id) ? "currentColor" : "none"} />
-              </button>
-
-              <div className="absolute top-4 left-4 flex gap-2">
-                {item.tags?.map((tag: string) => (
-                  <span key={tag} className="bg-white/90 backdrop-blur-sm px-2.5 py-1 rounded-full text-[10px] font-bold text-gray-800 uppercase tracking-wide">
-                    {tag}
-                  </span>
-                ))}
-              </div>
-            </div>
-            <div className="p-6 flex flex-col flex-1">
-              <div className="flex justify-between items-start mb-2">
-                <div>
-                  <h3 className="font-heading text-xl text-gray-900">{item.name}</h3>
-                  <div className="flex items-center gap-1 mt-1 text-yellow-500 text-sm">
-                    <span>★ {item.rating ? item.rating.toFixed(1) : 'New'}</span>
-                    <span className="text-gray-400">({item.numReviews || 0})</span>
-                  </div>
-                </div>
-                <span className="font-bold text-gray-900">₹{item.price}</span>
-              </div>
-              <p className="font-body text-gray-500 text-sm mb-6 flex-1">{item.description}</p>
-              
-              <div className="flex justify-between items-center mt-auto">
-                <button 
-                  onClick={() => setSelectedProductForReview(item)}
-                  className="text-gray-500 hover:text-brand-blue flex items-center gap-1 text-sm font-medium transition-colors"
-                >
-                  <MessageSquare size={16} />
-                  Reviews
-                </button>
-                <button 
-                  onClick={() => addItem({ id: item._id, name: item.name, price: item.price, image: item.image })}
-                  className="bg-brand-blue text-white px-4 py-1.5 rounded-full text-sm font-medium hover:bg-blue-700 transition-colors flex items-center gap-1"
-                >
-                  <span>+</span> Add
-                </button>
-              </div>
-            </div>
-          </motion.div>
-        ))}
-      </div>
-
-      {/* Pagination */}
-      {totalPages > 1 && (
-        <div className="flex justify-center mt-12 gap-2">
-          {[...Array(totalPages)].map((_, i) => (
-            <button
-              key={i}
-              onClick={() => setPage(i + 1)}
-              className={`w-10 h-10 rounded-full flex items-center justify-center font-medium transition-colors ${
-                page === i + 1 ? 'bg-brand-blue text-white' : 'bg-white text-gray-600 border border-gray-200 hover:bg-gray-50'
-              }`}
-            >
-              {i + 1}
-            </button>
-          ))}
+      <div className="max-w-[1400px] mx-auto px-4 md:px-12 pt-10">
+        <div className="mb-8 flex items-end justify-between">
+          <h2 className="font-heading text-4xl md:text-5xl text-gray-900">
+            {keyword ? <>Results for <em className="text-brand-blue">“{keyword}”</em></> : activeCategory === 'All' ? <>Today's <em className="text-brand-blue">bake</em></> : activeCategory}
+          </h2>
+          <p className="hidden sm:block font-body text-sm text-gray-500">{filteredMenu.length} items · limited quantities</p>
         </div>
-      )}
 
+        {loading && menuData.length === 0 ? (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
+            {Array.from({ length: 8 }).map((_, i) => (
+              <div key={i} className="rounded-[28px] bg-white p-3">
+                <div className="aspect-[4/3.4] rounded-[20px] bg-gray-100 animate-pulse" />
+                <div className="mt-4 h-5 w-2/3 rounded bg-gray-100 animate-pulse" />
+                <div className="mt-2 h-4 w-full rounded bg-gray-100 animate-pulse" />
+              </div>
+            ))}
+          </div>
+        ) : filteredMenu.length === 0 ? (
+          <div className="rounded-[32px] bg-white py-20 px-6 text-center">
+            <p className="font-heading text-3xl text-gray-900">Nothing here… yet.</p>
+            <p className="mt-2 font-body text-gray-500">Try another category or clear your filters.</p>
+            <button
+              onClick={() => { setFilters([]); setActiveCategory('All'); setKeyword(''); }}
+              className="mt-6 rounded-full bg-gray-900 px-6 py-3 font-body text-sm text-white hover:bg-brand-blue transition-colors"
+            >
+              Show everything
+            </button>
+          </div>
+        ) : (
+          <motion.div layout className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
+            <AnimatePresence mode="popLayout">
+              {filteredMenu.map((item, i) => (
+                <ProductCard
+                  key={item._id}
+                  item={item}
+                  index={i}
+                  isFavorite={favorites.includes(item._id)}
+                  onToggleFavorite={toggleFavorite}
+                  onReviews={setSelectedProductForReview}
+                />
+              ))}
+
+              {/* Custom cake promo tile */}
+              {(activeCategory === 'All' || activeCategory === 'Cakes') && !keyword && (
+                <motion.button
+                  key="custom-cake-tile"
+                  layout
+                  initial={{ opacity: 0, y: 24 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0 }}
+                  onClick={() => setIsModalOpen(true)}
+                  className="group relative min-h-[380px] overflow-hidden rounded-[28px] bg-brand-blue p-7 text-left text-white"
+                >
+                  <img src="/images/macarons.jpg" alt="" className="absolute -right-10 -bottom-10 h-56 w-56 rounded-full object-cover opacity-90 transition-transform duration-700 group-hover:scale-110 group-hover:-rotate-6" />
+                  <Sparkles className="text-brand-clay" size={28} />
+                  <p className="mt-6 font-heading text-4xl leading-tight">Make it <em>yours.</em></p>
+                  <p className="mt-3 max-w-[220px] font-body text-sm text-white/75">Tiers, flavours, toppings. Build a celebration cake in a minute.</p>
+                  <span className="mt-6 inline-flex items-center gap-2 rounded-full bg-white px-5 py-2.5 font-body text-sm font-medium text-gray-900">
+                    Start designing <ArrowRight size={16} className="transition-transform group-hover:translate-x-1" />
+                  </span>
+                </motion.button>
+              )}
+            </AnimatePresence>
+          </motion.div>
+        )}
+
+        {/* Pagination */}
+        {totalPages > 1 && (
+          <div className="flex justify-center mt-12 gap-2">
+            {[...Array(totalPages)].map((_, i) => (
+              <button
+                key={i}
+                onClick={() => setPage(i + 1)}
+                className={`w-10 h-10 rounded-full flex items-center justify-center font-medium transition-colors ${
+                  page === i + 1 ? 'bg-brand-blue text-white' : 'bg-white text-gray-600 border border-gray-200 hover:bg-gray-50'
+                }`}
+              >
+                {i + 1}
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
     </div>
   );
 }

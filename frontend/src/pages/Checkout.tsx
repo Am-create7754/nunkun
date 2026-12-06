@@ -7,7 +7,7 @@ import { CreditCard, Wallet, Banknote, Sparkles, Tag } from 'lucide-react';
 import api from '../api';
 
 export default function Checkout() {
-  const { items, getTotalPrice, clearCart, deliveryDate, deliveryTimeSlot } = useCartStore();
+  const { items, getTotalPrice, clearCart, deliveryDate, deliveryTimeSlot, deliveryMode, setDeliveryDetails } = useCartStore();
   const { points } = useUserStore(); // User points
   const [paymentMethod, setPaymentMethod] = useState('UPI');
   const navigate = useNavigate();
@@ -131,7 +131,8 @@ export default function Checkout() {
       {/* Checkout Form */}
       <div className="flex-1 space-y-12">
         <div>
-          <h1 className="font-heading text-4xl md:text-5xl text-gray-900 mb-2">Complete Order</h1>
+          <p className="font-body text-sm font-bold uppercase tracking-[0.2em] text-brand-terracotta mb-3">Checkout</p>
+          <h1 className="font-heading text-5xl md:text-6xl text-gray-900 mb-2">Almost <em className="text-brand-blue">yours.</em></h1>
           <p className="font-body text-gray-500">You're just one step away from deliciousness.</p>
         </div>
 
@@ -152,6 +153,28 @@ export default function Checkout() {
 
               <div className="relative pt-2">
                 <input type="tel" name="phone" value={formData.phone} onChange={handleInputChange} placeholder="Phone Number" className={`w-full p-4 rounded-xl border bg-white outline-none transition-colors ${showErrors && !formData.phone.trim() ? 'border-red-500 bg-red-50/30' : 'border-gray-300 focus:border-[#1F4ED8]'}`} />
+              </div>
+
+              {/* Delivery slot: also settable in the bag drawer, but checkout needs it */}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2">
+                <input
+                  type="date"
+                  value={deliveryDate}
+                  min={new Date().toISOString().slice(0, 10)}
+                  onChange={(e) => setDeliveryDetails(e.target.value, deliveryTimeSlot, deliveryMode)}
+                  aria-label="Delivery date"
+                  className={`w-full p-4 rounded-xl border bg-white outline-none transition-colors ${showErrors && !deliveryDate ? 'border-red-500 bg-red-50/30' : 'border-gray-300 focus:border-[#1F4ED8]'}`}
+                />
+                <select
+                  value={deliveryTimeSlot}
+                  onChange={(e) => setDeliveryDetails(deliveryDate, e.target.value, deliveryMode)}
+                  aria-label="Delivery time slot"
+                  className="w-full p-4 rounded-xl border border-gray-300 bg-white outline-none focus:border-[#1F4ED8]"
+                >
+                  {['10 AM - 12 PM', '12 PM - 2 PM', '2 PM - 4 PM', '4 PM - 6 PM', '6 PM - 8 PM'].map(slot => (
+                    <option key={slot} value={slot}>{slot}</option>
+                  ))}
+                </select>
               </div>
 
               <div className="relative pt-2">
